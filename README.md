@@ -11,6 +11,7 @@ macOS Internet Sharing can't do this: Android's USB tethering only works the oth
 - Menu-bar icon showing whether sharing is on and whether the phone is plugged in
 - One-click **Start / Stop Sharing**
 - Optionally starts sharing as soon as the app opens
+- Keeps the Mac from sleeping while a phone is connected and sharing (sleep would turn Wi-Fi off); the screen can still turn off
 - Reconnects automatically when you unplug and replug the phone
 - Turns the phone's VPN off when you stop or quit, so the phone goes back to its own connection
 

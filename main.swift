@@ -2,6 +2,7 @@
 // using gnirehtet (reverse tethering via adb + Android VpnService).
 
 import Cocoa
+import IOKit.pwr_mgt
 
 let brewBin = "/opt/homebrew/bin"
 let gnirehtetPath = "\(brewBin)/gnirehtet"
@@ -15,9 +16,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var phoneState: PhoneState = .none
     var tunnelUp = false
     var pollTimer: Timer?
+    var sleepAssertion: IOPMAssertionID = 0   // 0 = not holding one
+
+    /// While the phone is using the Mac's internet, stop the Mac from idle-sleeping
+    /// (sleep turns Wi-Fi off). The display is still allowed to turn off.
+    func updateSleepAssertion(keepAwake: Bool) {
+        if keepAwake && sleepAssertion == 0 {
+            var id: IOPMAssertionID = 0
+            let ok = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+                                                 IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                                 "PhoneShare is sharing internet with a phone" as CFString, &id)
+            if ok == kIOReturnSuccess { sleepAssertion = id }
+        } else if !keepAwake && sleepAssertion != 0 {
+            IOPMAssertionRelease(sleepAssertion)
+            sleepAssertion = 0
+        }
+    }
 
     let statusLine = NSMenuItem(title: "Checking…", action: nil, keyEquivalent: "")
     let phoneLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let awakeLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let toggleItem = NSMenuItem(title: "Start Sharing", action: #selector(toggleSharing), keyEquivalent: "s")
     let autoStartItem = NSMenuItem(title: "Start Sharing When App Opens", action: #selector(toggleAutoStart), keyEquivalent: "")
 
@@ -34,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         phoneLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(phoneLine)
+        awakeLine.isEnabled = false
+        menu.addItem(awakeLine)
         menu.addItem(.separator())
         toggleItem.target = self
         menu.addItem(toggleItem)
@@ -157,6 +177,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .none: phoneLine.title = "Phone: not plugged in"
         }
         toggleItem.title = sharing ? "Stop Sharing" : "Start Sharing"
+        let keepAwake = sharing && phoneState == .connected
+        updateSleepAssertion(keepAwake: keepAwake)
+        awakeLine.title = keepAwake ? "Mac stays awake (screen can turn off)" : "Mac can sleep normally"
         autoStartItem.state = autoStart ? .on : .off
 
         if let button = statusItem.button {
@@ -185,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ note: Notification) {
         relay?.terminate()
+        updateSleepAssertion(keepAwake: false)
     }
 
     // MARK: - Helpers
