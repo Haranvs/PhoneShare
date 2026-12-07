@@ -13,7 +13,10 @@ import Cocoa
 import IOKit.pwr_mgt
 import LocalAuthentication
 
-let brewBin = "/opt/homebrew/bin"
+// Homebrew lives in /opt/homebrew on Apple silicon and /usr/local on Intel Macs.
+let brewBin = ["/opt/homebrew/bin", "/usr/local/bin"].first {
+    FileManager.default.isExecutableFile(atPath: "\($0)/gnirehtet")
+} ?? "/opt/homebrew/bin"
 let gnirehtetPath = "\(brewBin)/gnirehtet"
 let adbPath = "\(brewBin)/adb"
 let gnirehtetPackage = "com.genymobile.gnirehtet"
@@ -425,7 +428,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func toolEnv() -> [String: String] {
         var env = ProcessInfo.processInfo.environment
-        env["PATH"] = "\(brewBin):/usr/bin:/bin:/usr/sbin:/sbin"
+        env["PATH"] = "\(brewBin):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         return env
     }
 

@@ -16,9 +16,28 @@ macOS Internet Sharing can't do this: Android's USB tethering only works the oth
 - Reconnects automatically when you unplug and replug the phone
 - Turns the phone's VPN off when you stop or quit, so the phone goes back to its own connection
 
-## Requirements
+## Download & install
 
-- macOS 13 or later on Apple silicon (Homebrew in `/opt/homebrew`)
+1. Install the two tools PhoneShare uses (needs [Homebrew](https://brew.sh)):
+
+   ```bash
+   brew install gnirehtet
+   brew install --cask android-platform-tools
+   ```
+
+2. Download **PhoneShare-1.0.dmg** from the [latest release](https://github.com/Haranvs/PhoneShare/releases/latest), open it, and drag **PhoneShare** into **Applications**.
+3. Open PhoneShare. Because the app isn't notarized by Apple (that needs a paid Apple Developer account), macOS will block it the first time:
+   - Click **Done** on the warning.
+   - Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the PhoneShare message, then confirm with your password.
+   - You only need to do this once.
+
+Works on macOS 13 or later, on Apple silicon and Intel Macs. If you'd rather not trust a downloaded app, build it yourself from source (below) — it's only a few hundred lines of Swift.
+
+## Build from source
+
+### Requirements
+
+- macOS 13 or later (Apple silicon or Intel)
 - Xcode or the Xcode Command Line Tools (for `swiftc`)
 - An Android phone with **USB debugging** enabled
 - gnirehtet and adb:
@@ -28,7 +47,7 @@ brew install gnirehtet
 brew install --cask android-platform-tools
 ```
 
-## Build & install
+### Build & install
 
 ```bash
 git clone https://github.com/Haranvs/PhoneShare.git
@@ -37,7 +56,7 @@ cd PhoneShare
 open ~/Applications/PhoneShare.app
 ```
 
-`build.sh` compiles `main.swift` and installs the app to `~/Applications/PhoneShare.app`.
+`build.sh` compiles `main.swift` (universal: Apple silicon + Intel) and installs the app to `~/Applications/PhoneShare.app`. `./make-dmg.sh` builds the same app into `dist/PhoneShare-<version>.dmg`.
 
 ## Phone setup (first time)
 
@@ -88,6 +107,7 @@ PhoneShare is meant for sharing your Mac's internet with **your own phone**. It 
 | `main.swift` | The menu-bar app |
 | `Info.plist` | App bundle metadata (menu-bar only, no Dock icon) |
 | `build.sh` | Build and install script |
+| `make-dmg.sh` | Builds the `.dmg` installer |
 | `icon.swift` | Draws the app icon (`swift icon.swift icon.png`) |
 | `icon.png`, `AppIcon.icns` | The app icon |
 
